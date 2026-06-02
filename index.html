@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#3F7A66">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="오늘 루틴">
+<title>오늘의 루틴</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="application-name" content="오늘의 루틴">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF6EE; --card:#FFFFFF; --ink:#2E2A23; --muted:#7A7164;
+    --line:#E5DDCD; --accent:#3F7A66; --accent-soft:#E7F0EB; --time:#F0E9DA;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:'Gowun Dodum', sans-serif; line-height:1.5;
+    padding-bottom:40px;
+  }
+  .wrap{ max-width:520px; margin:0 auto; padding:16px 14px; }
+  header{ text-align:center; padding:14px 0 6px; }
+  h1{ font-family:'Gowun Batang', serif; font-weight:700; font-size:24px; margin:0; }
+  .date{ color:var(--muted); font-size:13.5px; margin-top:2px; }
+
+  .top{ display:flex; align-items:center; gap:16px; background:var(--card);
+    border:1px solid var(--line); border-radius:18px; padding:16px; margin:14px 0; }
+  .ring{ position:relative; width:84px; height:84px; flex:0 0 auto; }
+  .ring svg{ transform:rotate(-90deg); }
+  .ring .pct{ position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; font-size:19px; font-weight:700; color:var(--accent);
+    font-family:'Gowun Batang',serif; }
+  .stats{ flex:1; }
+  .streak{ font-size:15px; }
+  .streak b{ font-size:21px; font-family:'Gowun Batang',serif; color:var(--accent); }
+  .dots{ display:flex; gap:6px; margin-top:10px; }
+  .dots .d{ flex:1; text-align:center; font-size:10.5px; color:var(--muted); }
+  .dots .d span{ display:block; width:100%; height:8px; border-radius:4px;
+    background:var(--line); margin-bottom:3px; }
+  .dots .d.ok span{ background:var(--accent); }
+  .dots .d.today span{ outline:2px solid var(--accent); outline-offset:1px; }
+
+  .time-h{ font-family:'Gowun Batang', serif; font-weight:700; font-size:15px;
+    color:var(--ink); background:var(--time); border-radius:10px;
+    padding:7px 14px; margin:16px 0 8px; }
+  .task{ display:flex; align-items:center; gap:13px; background:var(--card);
+    border:1px solid var(--line); border-radius:14px; padding:14px;
+    margin-bottom:8px; cursor:pointer; min-height:56px; }
+  .task.healy{ background:var(--accent-soft); border-color:#CADDD2; }
+  .box{ flex:0 0 auto; width:26px; height:26px; border:2px solid #B6AC97;
+    border-radius:7px; display:flex; align-items:center; justify-content:center;
+    color:transparent; font-size:16px; transition:.12s; }
+  .task.on .box{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .lbl{ font-size:15px; line-height:1.4; }
+  .task.on .lbl{ color:var(--muted); text-decoration:line-through; }
+  .tag{ display:inline-block; font-size:11px; color:#fff; background:var(--accent);
+    border-radius:5px; padding:1px 7px; margin-left:6px; vertical-align:1px; }
+
+  .floor{ margin-top:20px; border:2px dashed var(--accent); border-radius:16px;
+    padding:14px; background:var(--accent-soft); }
+  .floor h2{ font-family:'Gowun Batang',serif; font-size:15.5px; margin:0 0 3px; color:var(--accent); }
+  .floor p{ font-size:12.5px; color:var(--muted); margin:0 0 10px; }
+
+  .reset{ display:block; margin:22px auto 0; font-family:'Gowun Dodum',sans-serif;
+    font-size:13px; color:var(--muted); background:none; border:1px solid var(--line);
+    border-radius:10px; padding:9px 16px; }
+  .install{ display:none; margin:16px auto 0; font-family:'Gowun Dodum',sans-serif;
+    font-size:15px; color:#fff; background:var(--accent); border:0;
+    border-radius:12px; padding:12px 18px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .install.show{ display:block; }
+  .hint{ font-size:12px; color:var(--muted); text-align:center; margin-top:16px; line-height:1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>오늘의 루틴</h1>
+    <div class="date" id="date"></div>
+  </header>
+
+  <div class="top">
+    <div class="ring">
+      <svg width="84" height="84">
+        <circle cx="42" cy="42" r="36" fill="none" stroke="#E5DDCD" stroke-width="8"></circle>
+        <circle id="prog" cx="42" cy="42" r="36" fill="none" stroke="#3F7A66"
+          stroke-width="8" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226"></circle>
+      </svg>
+      <div class="pct" id="pct">0%</div>
+    </div>
+    <div class="stats">
+      <div class="streak">연속 성공 <b id="streak">0</b>일</div>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="floor">
+    <h2>🛟 컨디션 나쁜 날 — 최소한의 날</h2>
+    <p>버거운 날엔 이 세 가지만. 이것만 해도 “오늘 성공”이에요.</p>
+    <div id="floorlist"></div>
+  </div>
+
+  <button id="installBtn" class="install">홈화면에 앱 설치</button>
+  <button class="reset" onclick="resetToday()">오늘 체크 초기화</button>
+  <p class="hint">웹주소로 연 뒤 크롬 메뉴 → “앱 설치” 또는 “홈 화면에 추가”를 누르세요.<br>체크는 자동 저장되고 매일 0시에 새 하루가 시작됩니다.</p>
+</div>
+
+<script>
+  var groups = [
+    { time:"아침 — 일어나면", items:[
+      ["m1","물 한 잔",0],
+      ["m2","창가 햇빛 5분 + 가벼운 스트레칭",0],
+      ["m3","단백질 든 아침 한 끼",0],
+      ["m4","오전 공부 블록 시작",1,"🟢 공부 시작"]
+    ]},
+    { time:"낮 — 점심 전후", items:[
+      ["m5","단백질 든 점심 한 끼",0],
+      ["m6","점심 직후 10분 산책",0],
+      ["m7","오후 공부 블록 (타이머 25분)",0]
+    ]},
+    { time:"오후 — 운동 스낵", items:[
+      ["m8","15분 근력 (밴드·맨몸)",0],
+      ["m9","물 한 잔으로 마무리",1,"🟢 운동 끝"]
+    ]},
+    { time:"저녁 — 잠들기까지", items:[
+      ["m10","단백질 든 저녁 (늦지 않게)",0],
+      ["m11","가벼운 산책 또는 집안 정리",0],
+      ["m12","스트레칭·호흡",1,"🟢 수면 준비"],
+      ["m13","정해둔 같은 시간에 잠자리",0]
+    ]}
+  ];
+  var floor = [["f1","물 + 단백질 한 끼"],["f2","5분만 움직이기"],["f3","힐리 한 번"]];
+
+  var KEY="routine_v1";
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+  function save(d){ try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){} }
+  function dstr(dt){ return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); }
+  var store=load();
+  var today=dstr(new Date());
+  if(!store[today]) store[today]={};
+
+  function isSuccess(day){
+    if(!day) return false;
+    var n=0; for(var k in day){ if(day[k]) n++; }
+    return n>=3;
+  }
+  function toggle(id){
+    store[today][id]=!store[today][id];
+    save(store); render();
+  }
+  function resetToday(){ store[today]={}; save(store); render(); }
+
+  function render(){
+    var d=store[today]||{};
+    var html="";
+    groups.forEach(function(g){
+      html+='<div class="time-h">'+g.time+'</div>';
+      g.items.forEach(function(it){
+        var on=d[it[0]]?" on":""; var hl=it[2]?" healy":"";
+        var tag=(it[2]&&it[3])?'<span class="tag">'+it[3]+'</span>':"";
+        html+='<div class="task'+hl+on+'" data-id="'+it[0]+'"><div class="box">\u2713</div><div class="lbl">'+it[1]+tag+'</div></div>';
+      });
+    });
+    document.getElementById("list").innerHTML=html;
+
+    var fh="";
+    floor.forEach(function(f){
+      var on=d[f[0]]?" on":"";
+      fh+='<div class="task'+on+'" data-id="'+f[0]+'"><div class="box">\u2713</div><div class="lbl">'+f[1]+'</div></div>';
+    });
+    document.getElementById("floorlist").innerHTML=fh;
+
+    var total=13, done=0;
+    for(var i=1;i<=13;i++){ if(d["m"+i]) done++; }
+    var pct=Math.round(done/total*100);
+    document.getElementById("pct").textContent=pct+"%";
+    var circ=2*Math.PI*36;
+    document.getElementById("prog").style.strokeDashoffset=circ*(1-pct/100);
+
+    var streak=0, cur=new Date();
+    for(var s=0;s<400;s++){
+      var key=dstr(cur);
+      if(key===today){ if(isSuccess(store[key])) streak++; else break; }
+      else { if(isSuccess(store[key])) streak++; else break; }
+      cur.setDate(cur.getDate()-1);
+    }
+    document.getElementById("streak").textContent=streak;
+
+    var names=["일","월","화","수","목","금","토"];
+    var dh="", dd=new Date(); dd.setDate(dd.getDate()-6);
+    for(var j=0;j<7;j++){
+      var key=dstr(dd); var ok=isSuccess(store[key])?" ok":"";
+      var tdy=(key===today)?" today":"";
+      dh+='<div class="d'+ok+tdy+'"><span></span>'+names[dd.getDay()]+'</div>';
+      dd.setDate(dd.getDate()+1);
+    }
+    document.getElementById("dots").innerHTML=dh;
+  }
+
+  document.addEventListener("click",function(e){
+    var t=e.target.closest(".task");
+    if(t){ toggle(t.getAttribute("data-id")); }
+  });
+
+  var now=new Date();
+  document.getElementById("date").textContent=
+    now.getFullYear()+"년 "+(now.getMonth()+1)+"월 "+now.getDate()+"일 "+
+    ["일","월","화","수","목","금","토"][now.getDay()]+"요일";
+  render();
+
+  // PWA install support
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(){});
+    });
+  }
+  var deferredPrompt = null;
+  var installBtn = document.getElementById('installBtn');
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.classList.add('show');
+  });
+  installBtn.addEventListener('click', async function(){
+    if(!deferredPrompt){
+      alert('크롬 오른쪽 위 ⋮ 메뉴에서 “앱 설치” 또는 “홈 화면에 추가”를 눌러주세요. 웹주소(https)로 열어야 설치가 잘 됩니다.');
+      return;
+    }
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.classList.remove('show');
+  });
+</script>
+</body>
+</html>
